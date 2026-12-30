@@ -32,6 +32,10 @@ for (const [name, steps, code] of [
     assert.equal(r.reps.at(-1).status, 'valida', JSON.stringify(r.reps.at(-1).faults));
   });
 }
+test('apoio longo que afunda o quadril e depois sobe demais não passa pela média', () => {
+  const r = run(['agachado', ['caido', 0.8], ['quadrilAlto', 0.8], 'agachado', 'sentido']);
+  assert.ok(codes(r.reps[0]).includes('quadril-baixo') && codes(r.reps[0]).includes('quadril-alto'), JSON.stringify(r.reps[0].faults));
+});
 test('levantar sem trazer os pés', () => {
   const r = run([...REP, 'agachado', 'apoio', 'curvado', 'sentido', ...REP], { move: 0.5 });
   assert.ok(codes(r.reps[1]).includes('volta'), JSON.stringify(r.reps[1].faults));
@@ -96,6 +100,12 @@ test('de frente: série certa, e regras de lado ficam sem resposta', () => {
   const c = checklist(r);
   assert.equal(c['quadril-baixo'], null);
   assert.equal(c.fora.state, 'ok');
+});
+test('de frente: joelhos por fora dos braços, e pés arrumados só depois', () => {
+  const f = front;
+  assert.ok(codes(F(REP, { agachado: { ...f.agachado, wr: [0.2, 0.04], kn: [0.42, 0.75], an: [0.22, 0.12] } }).reps[0]).includes('fora'));
+  const r = F(['agachado', 'apoio', 'agachado', ['aberto', 1], ['sentido', 2]], { aberto: { ...f.sentido, an: [0.28, 0.12] } });
+  assert.ok(codes(r.reps[0]).includes('pes-juntos'), JSON.stringify(r.reps[0].faults));
 });
 test('de frente: pés separados, mãos por dentro, joelhos abertos', () => {
   const f = front;

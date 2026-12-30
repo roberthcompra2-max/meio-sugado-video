@@ -16,4 +16,5 @@
 - "Joelhos entre os braços na volta" foi pedido do dono do app. O edital não cita, então é dica e não tira a repetição.
 - Joelho no apoio: 145° ou mais vale; de 135° a 145° fica para conferir; menos de 135° não conta (na diagonal, 8° a menos). Calibrado com um meio sugado real, de lado, em que pernas esticadas com leve desvio medem de 146° a 159°.
 - Sentido ao fechar, tudo mantido por dois quadros: tronco até 12° vale, acima de 20° não conta; mãos junto às coxas; rosto para a frente. Olhando para a frente, o rosto mede de 2° a 28° nos vídeos reais; acima de 36° fica para conferir e acima de 50° não conta. Em um meio sugado real, a cabeça mediu de 2° a 15° olhando para a frente e passou de 50° ao baixar o olhar para descer.
+- Quadril, pés e mãos calibrados com erros demonstrados de propósito em vídeo real: quadril afundado mediu de 21° a 38° e quadril alto de 38° a 53°, contra até 28° na posição aceita; pés juntos até 0,20 do tronco e abertos a partir de 0,56; mão em relação ao joelho, de +0,11 a +0,30 no certo e de −0,12 a −0,34 no errado.
 - Os limites de ângulo em graus são escolha deste app; o edital não traz números.

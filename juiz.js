@@ -40,8 +40,8 @@ export const RULES = {
     bad: 'Um pé parece ter chegado antes do outro', cue: 'Jogue os dois pés juntos', tip: 'Lance as duas pernas ao mesmo tempo, sem passo.' },
   'pes-juntos': { name: 'Pés juntos no sentido', item: '10.11.2.1', views: ['frente'],
     bad: 'Pés separados no sentido', cue: 'Junte os pés', tip: 'Traga os pés já juntos quando voltar do apoio, para levantar na posição certa.' },
-  fora: { name: 'Mãos por fora das pernas', item: '10.11.2.2, I e II', views: ['frente'],
-    bad: 'Mãos por dentro das pernas', cue: 'Mãos por fora das pernas', tip: 'Apoie uma mão de cada lado, por fora das pernas, na largura dos ombros.' },
+  fora: { name: 'Mãos por fora das pernas (joelhos entre os braços)', item: '10.11.2.2, I e II', views: ['frente'],
+    bad: 'Joelhos por fora dos braços', cue: 'Joelhos por dentro dos braços', tip: 'Apoie uma mão de cada lado, por fora das pernas. Os joelhos ficam juntos, entre os braços.' },
   joelhos: { name: 'Joelhos próximos ao agachar', item: '10.11.2.2, I e II', views: ['frente'],
     bad: 'Joelhos afastados ao agachar', cue: 'Junte os joelhos', tip: 'Agache com um joelho perto do outro. O edital pede “o mais próximo” possível.' },
   quadro: { name: 'Corpo inteiro visível', item: '', views: [],
@@ -65,6 +65,8 @@ function angle(a, b, c) {
 const mean = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
 /** Menor valor mantido por dois quadros seguidos: um quadro só pode ser tremida. */
 const kept = (a) => (a.length < 2 ? a[0] : Math.min(...a.slice(1).map((v, i) => Math.max(v, a[i]))));
+/** Maior valor mantido por n quadros seguidos. */
+const lasting = (a, n) => { let top = -Infinity; for (let i = 0; i + n <= a.length; i++) top = Math.max(top, Math.min(...a.slice(i, i + n))); return top; };
 const deg = 180 / Math.PI;
 /** Para onde o rosto aponta, em relação ao chão e aos ombros. Em pé, olhando para a frente: down de 10 a 28, turn até 25. */
 function face(w, seen) {
@@ -171,7 +173,7 @@ function attempts(m) {
       }
     }
     let from = d.from;
-    for (const c of cuts) { list.push({ ...base, from, to: c, after: null, unclosed: true }); from = c; }
+    for (const c of cuts) { list.push({ ...base, from, to: c, before: from === d.from ? before : null, after: null, unclosed: true }); from = c; }
     list.push({ ...base, from, to: d.to, before: cuts.length ? null : before });
   });
   return list;
@@ -197,7 +199,7 @@ function judgeOne(m, a) {
     for (start = a.before.to; start > a.before.from && ok[start].up < 0.97 * top; start--);
   }
   const rest = a.after ? ok.slice(a.after.from, a.after.to + 1) : [];
-  const straight = view === 'frente' ? rest.find((r) => r.up > 0.92) : rest.find(upright);
+  const straight = view === 'frente' ? rest.find((r) => r.up > 0.85) : rest.find(upright);
   const end = straight ?? (rest.length ? rest.reduce((x, r) => (r.lean < x.lean ? r : x)) : ok[a.to]);
 
   const down = ok.slice(a.from, a.to + 1);
@@ -225,14 +227,17 @@ function judgeOne(m, a) {
     grade('joelho', knee < KNEE.bad - slack || usual < KNEE.bad - 7 - slack, knee < KNEE.ok - slack || usual < KNEE.ok - 7 - slack);
     grade('cotovelo', elbow < 140 - slack, elbow < 150 - slack);
     // Desvio do quadril em relação à linha ombro–tornozelo, com sinal: + caído, − alto.
-    const sag = h((r) => {
+    const sag = (r) => {
       const f = (r.hi[0] - r.sh[0]) / ((r.an[0] - r.sh[0]) || 1);
       return (180 - angle(r.sh, r.hi, r.an)) * (r.hi[1] > r.sh[1] + f * (r.an[1] - r.sh[1]) ? 1 : -1);
-    });
+    };
     // Ao chegar e ao sair do apoio o quadril passa alto: só vale se nem no melhor momento alinhou.
-    const low = pct(sag, 0.5), high = -pct(sag, 0.7);
+    // Quem afunda o quadril encolhe um pouco o corpo: aqui vale o apoio inteiro, não só o ponto mais esticado.
+    const all = holdAll.filter((r) => r.reach >= 0.8 * maxReach).map(sag), low = lasting(all, Math.min(4, Math.ceil(all.length / 2)));
+    // Num apoio longo, ficar meio segundo com o quadril alto também é erro.
+    const high = Math.max(-pct(h(sag), 0.7), lasting(all.map((v) => -v), 8));
     grade('quadril-baixo', low > 22 + slack, low > 15 + slack);
-    grade('quadril-alto', high > 30 + slack, high > 22 + slack);
+    grade('quadril-alto', high > 38 + slack, high > 32 + slack);
 
     // Mãos no chão antes de os pés saírem do lugar.
     const home = a.before ? med(ok.slice(Math.max(a.before.from, start - 4), start + 1).map((r) => r.an[0])) : null;
@@ -274,16 +279,18 @@ function judgeOne(m, a) {
 
   if (view === 'frente') {
     const feet = (rows) => med(rows.map((r) => Math.abs(r.anL[0] - r.anR[0]) / T));
-    const stand = [a.before && ok.slice(Math.max(a.before.from, start - 4), start + 1), rest.filter((r) => r.up > 0.92)]
+    const stand = [a.before && ok.slice(Math.max(a.before.from, start - 4), start + 1), rest.filter((r) => r.up > 0.85).slice(0, 12)] // como voltou, e não depois de arrumar os pés
       .filter((x) => x?.length).map(feet);
-    if (stand.length) { const s = Math.max(...stand); grade('pes-juntos', s > 0.6, s > 0.42); }
+    if (stand.length) { const s = Math.max(...stand); grade('pes-juntos', s > 0.45, s > 0.3); }
     const squat = down.filter((r) => a.low(r) && !r.flat3d);
     if (!squat.length) unseen.push('fora', 'joelhos');
     else {
-      const out = (hand, leg) => med(squat.map((r) => Math.min(
-        r.side * (r[`${hand}L`][0] - r[`${leg}L`][0]), r.side * (r[`${hand}R`][0] - r[`${leg}R`][0]) * -1) / T));
+      // Errado se durar: a média esconderia o erro quando a pessoa se ajeita no meio.
+      const n = Math.min(3, Math.ceil(squat.length / 2)); // em ritmo forte a mão fica uns 3 quadros no chão
+      const out = (hand, leg) => -lasting(squat.map((r) => -Math.min(
+        r.side * (r[`${hand}L`][0] - r[`${leg}L`][0]), r.side * (r[`${hand}R`][0] - r[`${leg}R`][0]) * -1) / T), n);
       const ankle = out('wr', 'an'), knee = out('wr', 'kn');
-      grade('fora', ankle < -0.12, ankle < 0 || knee < -0.15);
+      grade('fora', ankle < -0.12 || knee < -0.1, ankle < 0 || knee < 0.03);
       if (med(squat.map((r) => Math.abs(r.knL[0] - r.knR[0]) / T)) > 0.8) add('joelhos', 'dica');
     }
   }
@@ -299,7 +306,7 @@ function judgeOne(m, a) {
       if (lean <= 20) grade('sentido', legs < 142 - slack, legs < 152 - slack);
     }
     // Mãos e cabeça só valem com a pessoa já em pé: durante a subida ainda estão a caminho.
-    const stand = rest.filter((r) => r.up > 0.9 && r.lean <= 20);
+    const stand = rest.filter((r) => r.up > 0.85 && r.lean <= 20);
     if (!stand.length) unseen.push('bracos', 'cabeca-baixa', 'cabeca-virada');
     else {
       // Distância da mão até a lateral da coxa: até 1 está no lugar.
