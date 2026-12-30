@@ -125,7 +125,7 @@ test('perna quase reta vale, meio dobrada fica para conferir, dobrada não conta
     const d = 0.847 * Math.tan(((180 - graus) / 2 / 180) * Math.PI);
     return { head: [1.1, 1.45], sh: [0.72, 1.12], el: [0.72, 0.6], wr: [0.72, 0.06], hi: [-0.24, 0.84], kn: [-1.02 + 0.39 * d, 0.51 - 0.921 * d], an: [-1.8, 0.18] };
   };
-  for (const [graus, sev] of [[175, null], [166, null], [155, 'duvida'], [143, 'falha'], [130, 'falha']]) for (const flip of [1, -1]) {
+  for (const [graus, sev] of [[175, null], [160, null], [151, null], [140, 'duvida'], [128, 'falha'], [115, 'falha']]) for (const flip of [1, -1]) {
     const r = run(['agachado', ['perna', 0.3], 'agachado', 'sentido'], { flip, noise: 0.002, poses: { perna: comJoelho(graus) } });
     assert.equal(r.reps[0].faults.find((f) => f.code === 'joelho')?.sev ?? null, sev, `${graus}: ${r.reps[0].knee}`);
   }

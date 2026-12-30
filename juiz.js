@@ -3,6 +3,8 @@
 // Os limites em graus são escolha deste app; o edital não traz números.
 
 export const LIMIT_MS = 60000;
+/** Joelho no apoio, em graus: de ok para cima conta, abaixo de bad não conta. */
+export const KNEE = { ok: 145, bad: 135 };
 const L = { sh: 11, el: 13, wr: 15, hi: 23, kn: 25, an: 27 };
 const R = { sh: 12, el: 14, wr: 16, hi: 24, kn: 26, an: 28 };
 
@@ -215,11 +217,12 @@ function judgeOne(m, a) {
     const h = (f) => hold.map(f);
     // Percentil 30: precisa durar, um quadro ruim não condena.
     const elbow = pct(h((r) => r.elbowA), 0.3);
-    // Perna esticada mede uns 160 a 178 graus, nunca 180 cravado. Precisa chegar lá por dois quadros
+    // Em vídeos reais, perna esticada com leve desvio mede de 146 a 178 graus: a IA vê o joelho mais dobrado
+    // do que o olho. Precisa chegar lá por dois quadros
     // seguidos (um só pode ser tremida) e não ficar dobrada no resto do apoio. O tranco do pé no chão é tolerado.
     const knees = h((r) => r.kneeA), usual = pct(knees, 0.5);
     knee = knees.length < 2 ? knees[0] : Math.max(...knees.slice(1).map((k, i) => Math.min(k, knees[i])));
-    grade('joelho', knee < 150 - slack || usual < 140 - slack, knee < 160 - slack || usual < 148 - slack);
+    grade('joelho', knee < KNEE.bad - slack || usual < KNEE.bad - 7 - slack, knee < KNEE.ok - slack || usual < KNEE.ok - 7 - slack);
     grade('cotovelo', elbow < 140 - slack, elbow < 150 - slack);
     // Desvio do quadril em relação à linha ombro–tornozelo, com sinal: + caído, − alto.
     const sag = h((r) => {

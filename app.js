@@ -1,4 +1,4 @@
-import { judge, tally, checklist, RULES, LIMIT_MS } from './juiz.js';
+import { judge, tally, checklist, RULES, LIMIT_MS, KNEE } from './juiz.js';
 import { loadPose } from './pose.js';
 import { openVideo, readRange, FPS } from './leitor.js';
 import { db, save, merge, best } from './store.js';
@@ -215,7 +215,7 @@ function drawMoment(speak) {
   drawBody(frameAt(clip.frames, ms), inside >= 0 ? COLOR[calls[inside].status] : '#f2f5f0');
   if (document.activeElement !== $('seek') || !video.paused) $('seek').value = ms;
   show('bClock', true);
-  text('bClock', ms < start ? 'Antes do início' : clock(Math.min(ms - start, LIMIT_MS)));
+  text('bClock', ms < start - 50 ? 'Antes do início' : clock(Math.min(ms - start, LIMIT_MS)));
 
   let done = -1;
   reps.forEach((r, i) => { if (ms >= r.t1) done = i; });
@@ -339,7 +339,7 @@ function expand(li, clip, r) {
     more.append(make('div', {}, make('b', { textContent: `${rule.bad}${f.sev === 'duvida' ? ' (na dúvida)' : f.sev === 'dica' ? ' (dica)' : ''}. ` }), rule.tip,
       make('i', { textContent: rule.item ? ` Edital, ${rule.item}.` : '' })));
   }
-  if (r.knee) more.append(make('i', { textContent: `Joelho no apoio: ${r.knee}° (180° é a perna totalmente reta; o app aceita a partir de ${clip.result.view === 'diagonal' ? 152 : 160}°).` }));
+  if (r.knee) more.append(make('i', { textContent: `Joelho no apoio: ${r.knee}° (180° é a perna totalmente reta; o app aceita a partir de ${clip.result.view === 'diagonal' ? KNEE.ok - 8 : KNEE.ok}°).` }));
   if (r.lean !== null && r.status !== 'incompleta') more.append(make('i', { textContent: `Tronco ao fechar: ${r.lean}° de inclinação (0° é reto; o app aceita até 12°).` }));
   const choose = (v) => {
     r.manual = r.manual === v ? undefined : v;
