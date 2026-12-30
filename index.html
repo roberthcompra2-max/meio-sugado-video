@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; connect-src 'self' data: blob:; worker-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Meio Sugado — Análise de Vídeo</title>
+<meta name="description" content="Envie um vídeo de meio sugado e veja cada repetição avaliada pelas regras do edital da PMMA. Sem login.">
+<meta name="theme-color" content="#0b0f0c">
+<meta name="color-scheme" content="dark">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sugado Vídeo">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <h1>Análise de Meio Sugado</h1>
+  <button id="install" class="chip" hidden>Instalar app</button>
+</header>
+<p id="installHelp" class="note card" hidden></p>
+
+<main>
+  <section id="home" aria-label="Enviar vídeo">
+    <div class="card hero">
+      <div class="goalrow">
+        <div><b id="heroGoal">25</b><span>meta em 60s</span></div>
+        <div><b id="heroBest">—</b><span>seu recorde em 60s</span></div>
+      </div>
+      <button id="pick" class="btn primary big">Escolher vídeo</button>
+      <input id="file" type="file" accept="video/*" hidden>
+      <p class="note">O vídeo é analisado dentro do seu aparelho. Ele não é enviado para lugar nenhum.</p>
+      <p id="offline" class="note" role="status" hidden>Pronto para usar sem internet.</p>
+      <p id="homeError" class="alert" role="alert" hidden></p>
+    </div>
+
+    <details class="card" id="howto" open>
+      <summary>Como gravar um bom vídeo</summary>
+      <ol>
+        <li><b>De lado</b> é o melhor ângulo: mostra mãos, cotovelos, quadril e tronco. Prefira começar por ele.</li>
+        <li><b>De frente</b> mostra pés juntos, joelhos e mãos por fora das pernas. Pode ser o segundo vídeo.</li>
+        <li>Na diagonal, a análise perde precisão.</li>
+        <li>Deixe a câmera parada, a uns 3 a 4 metros, com o celular deitado. Teste uma repetição antes: mãos e pés precisam caber no quadro.</li>
+        <li>Só uma pessoa no vídeo, com boa luz e roupa de cor diferente do fundo.</li>
+        <li>Fique 2 segundos parado em sentido antes de começar e grave o minuto inteiro.</li>
+        <li>Use o arquivo original. O WhatsApp reduz a qualidade.</li>
+      </ol>
+    </details>
+
+    <div class="card">
+      <h2>Ajustes</h2>
+      <div class="field"><span id="lGoal">Mínimo do edital (60s)</span>
+        <div class="seg" role="group" aria-labelledby="lGoal" id="goal">
+          <button data-v="25">Masculino 25</button><button data-v="20">Feminino 20</button>
+        </div></div>
+      <label class="switch"><span>Falar a contagem e os erros ao assistir</span><input type="checkbox" id="voice"></label>
+    </div>
+  </section>
+
+  <section id="player" class="card" aria-label="Vídeo" hidden>
+    <div id="tabs" class="seg" role="group" aria-label="Escolher vídeo" hidden></div>
+    <div id="screen" class="screen">
+      <video id="video" playsinline muted></video>
+      <canvas id="overlay" aria-hidden="true"></canvas>
+      <div id="badge" class="badge" hidden><b id="bCount">0</b><span id="bWord"></span></div>
+      <span id="bClock" class="clock" hidden></span>
+    </div>
+    <div id="working">
+      <p id="wText" class="verdict" role="status">Abrindo o vídeo…</p>
+      <div class="bar"><i id="wBar"></i></div>
+      <p id="wInfo" class="note"></p>
+      <button id="cancel" class="btn ghost">Cancelar</button>
+    </div>
+    <div id="transport" hidden>
+      <input id="seek" type="range" min="0" step="10" aria-label="Posição no vídeo">
+      <div class="controls">
+        <button id="play" class="btn primary">Assistir</button>
+        <button id="slow" class="btn ghost" aria-pressed="false">Câmera lenta</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="result" aria-label="Resultado" hidden>
+    <div class="card">
+      <p id="rVerdict" class="verdict"></p>
+      <div class="stats big3">
+        <div><b id="rValid">0</b><span>válidas</span></div>
+        <div><b id="rDoubt">0</b><span>para conferir</span></div>
+        <div><b id="rInvalid">0</b><span>inválidas</span></div>
+      </div>
+      <p id="rInfo" class="note"></p>
+      <p id="rSaved" class="note" role="status"></p>
+    </div>
+
+    <div id="filming" class="card">
+      <h2>Filmagem</h2>
+      <p id="fView"></p>
+      <ul id="fList" class="tips"></ul>
+    </div>
+
+    <div class="card">
+      <h2>Começo do tempo</h2>
+      <p id="sText" class="note"></p>
+      <div class="row">
+        <button id="startHere" class="chip">Começar neste ponto do vídeo</button>
+        <button id="startAuto" class="chip" hidden>Voltar ao automático</button>
+      </div>
+    </div>
+
+    <div class="card" id="focusCard">
+      <h2>O que corrigir primeiro</h2>
+      <div id="focus" class="faults"></div>
+    </div>
+
+    <div class="card">
+      <h2>Cada repetição</h2>
+      <p class="note">Toque em uma repetição para ver no vídeo.</p>
+      <ol id="reps" class="reps"></ol>
+    </div>
+
+    <div class="card">
+      <h2>Regras do edital</h2>
+      <ul id="rules" class="rules"></ul>
+    </div>
+
+    <div class="card stackcard">
+      <div id="secondBox">
+        <h2 id="secondTitle"></h2>
+        <p id="secondText" class="note"></p>
+        <button id="second" class="btn ghost wide">Juntar outro ângulo</button>
+      </div>
+      <label class="stack">Anotação (opcional)<input id="note" maxlength="140" placeholder="Ex.: depois da corrida"></label>
+      <button id="again" class="btn primary big">Analisar outro vídeo</button>
+    </div>
+  </section>
+
+  <section class="card" aria-label="Histórico">
+    <h2>Seu histórico</h2>
+    <ul id="hList"></ul>
+    <p id="hEmpty" class="note">Nenhuma análise ainda. Escolha um vídeo e o resultado aparece aqui.</p>
+    <div class="row">
+      <button id="export" class="chip">Salvar cópia do histórico</button>
+      <button id="import" class="chip">Recuperar cópia</button>
+      <input id="importFile" type="file" accept="application/json,.json" hidden>
+    </div>
+    <p id="hMsg" class="note" role="status"></p>
+  </section>
+
+  <details class="card">
+    <summary>O que conta como 1 repetição</summary>
+    <ol>
+      <li>Posição de sentido: pés juntos, braços ao lado do corpo, tronco reto.</li>
+      <li>Flexione os joelhos, próximos um do outro, e apoie as mãos no solo, por fora das pernas.</li>
+      <li>Lance os pés para trás até o apoio de frente, com cotovelos estendidos e corpo alinhado.</li>
+      <li>Traga os pés de volta, com as mãos no solo.</li>
+      <li>Volte ao sentido, com o tronco na vertical. Aqui a repetição fecha.</li>
+    </ol>
+    <p class="note">Este app ajuda no treino e pode errar. Os limites de ângulo são escolha do app, porque o edital não traz números. A contagem que vale é a da banca.</p>
+    <p class="note"><a href="https://cdn.cebraspe.org.br/concursos/PM_MA_26/arquivos/FCD6813527138F170E6C5D454DC8826E6BB71E5E7D31CD1D49F2E4EAFC2B760A.html" target="_blank" rel="noreferrer">Edital nº 1/2026 da PMMA, item 10.11.2</a>, versão atualizada até 7 de agosto de 2026. Confira se há retificações mais novas no site do Cebraspe.</p>
+  </details>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>

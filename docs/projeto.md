@@ -1,0 +1,16 @@
+# Projeto: análise de vídeo do meio sugado
+
+**Para quê:** a pessoa envia um vídeo já gravado e recebe uma avaliação criteriosa, repetição por repetição, pelas regras do item 10.11.2 do Edital nº 1/2026 da PMMA (Cebraspe). O texto do item é igual na versão atualizada até o Edital nº 5, de 7/8/2026.
+
+**Não faz:** contagem ao vivo (é o app `meio-sugado`), login, envio do vídeo para servidor, julgamento oficial.
+
+## Decisões
+- A IA roda no aparelho. Alternativa descartada: IA na internet (login, custo, envio de vídeos, sem uso offline).
+- Um vídeo de lado ou de frente; o segundo ângulo é opcional. As séries não são pareadas repetição a repetição: cada ângulo tem sua lista, e o quadro de regras junta os dois. A contagem usa o vídeo de lado.
+- O que o ângulo não mostra sai como "não deu para ver", nunca como certo ou errado.
+- Três resultados: válida, inválida, duvidosa. A pessoa decide as duvidosas.
+- O tempo começa no início do primeiro movimento; a marca pode ser levada até o apito. Repetição que fecha depois de 60 s não conta.
+- Repetição inválida repete o último número correto; "zero" se ainda não houver.
+- Voltar com o tronco curvado invalida a repetição que não fechou (e não também a seguinte).
+- "Joelhos o mais próximo um do outro" é subjetivo: vira orientação, não invalida.
+- Os limites de ângulo em graus são escolha deste app; o edital não traz números.
