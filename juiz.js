@@ -28,6 +28,8 @@ export const RULES = {
     bad: 'Quadril alto no apoio', cue: 'Quadril alto', tip: 'Jogue os pés mais para trás e desça o quadril até alinhar tronco e pernas.' },
   volta: { name: 'Trazer os pés de volta antes de levantar', item: '10.11.2.2, II', views: ['lado', 'diagonal'],
     bad: 'Levantou sem trazer os pés de volta', cue: 'Traga os pés antes de levantar', tip: 'Traga os pés para perto das mãos, dobrando os joelhos com as mãos no chão, e só então levante.' },
+  'joelho-bracos': { name: 'Joelhos entre os braços na volta', item: '', views: ['lado'],
+    bad: 'Joelhos não chegaram entre os braços na volta', cue: 'Joelhos mais à frente', tip: 'Ao trazer as pernas do apoio, puxe os joelhos até ficarem entre os braços ou um pouco à frente deles, e só então levante.' },
   'pes-tempo': { name: 'Pontas dos pés tocando juntas atrás', item: '10.11.2.2, I', views: ['lado', 'diagonal'],
     bad: 'Um pé parece ter chegado antes do outro', cue: 'Jogue os dois pés juntos', tip: 'Lance as duas pernas ao mesmo tempo, sem passo.' },
   'pes-juntos': { name: 'Pés juntos no sentido', item: '10.11.2.1', views: ['frente'],
@@ -54,6 +56,7 @@ function angle(a, b, c) {
   }
   return u && v ? (Math.acos(Math.min(1, Math.max(-1, dot / Math.sqrt(u * v)))) * 180) / Math.PI : 0;
 }
+const mean = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
 const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 /** Medidas de cada quadro, na escala da pessoa (T = tamanho do tronco em pé). */
@@ -187,7 +190,7 @@ function judgeOne(m, a) {
   const holdBlind = hold.length ? hold.filter((r) => !r.framed || r.clear < 0.5).length / hold.length : 1;
   const hidden = blind > 0.35 || (hold.length > 0 && holdBlind > 0.5);
 
-  if (!hold.length) unseen.push('joelho', 'cotovelo', 'quadril-baixo', 'quadril-alto', 'maos', 'volta', 'pes-tempo');
+  if (!hold.length) unseen.push('joelho', 'cotovelo', 'quadril-baixo', 'quadril-alto', 'maos', 'volta', 'joelho-bracos', 'pes-tempo');
   if (!hold.length) add('apoio', view === 'frente' ? 'duvida' : 'falha');
   else if (view !== 'frente') {
     const h = (f) => hold.map(f);
@@ -220,6 +223,18 @@ function judgeOne(m, a) {
     const back = ok.slice(lastHold + 1, (a.after?.from ?? a.to) + 1);
     if (a.after && !back.some((r) => a.low(r) && r.reach < 1.15 && (r.hipA < 135 || r.kneeA < 140))) {
       add('volta', back.length >= 4 ? 'falha' : 'duvida');
+    }
+    // Joelhos entre os braços na volta: técnica pedida no treino; o edital não cita, então é dica e não tira a repetição.
+    const tuck = back.filter(a.low);
+    if (view !== 'lado' || !a.after || !tuck.length) unseen.push('joelho-bracos');
+    else {
+      const ahead = Math.sign(hold[0].wr[0] - hold[0].an[0]);
+      const most = Math.max(...tuck.map((r) => { // onde o braço passa, na altura do joelho
+        const kn = mean(r.knL, r.knR), wr = mean(r.wrL, r.wrR), sh = r.shoulder; // meio do corpo: a câmera nunca está exatamente de lado
+        const f = Math.min(1, Math.max(0, (kn[1] - sh[1]) / ((wr[1] - sh[1]) || 1)));
+        return (ahead * (kn[0] - (sh[0] + f * (wr[0] - sh[0])))) / T;
+      }));
+      if (most < -0.3) add('joelho-bracos', 'dica');
     }
     // Os dois pés chegando juntos; de lado um tapa o outro, então nunca passa de dúvida.
     if (home !== null) {

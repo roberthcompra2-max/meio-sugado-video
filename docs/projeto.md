@@ -13,4 +13,5 @@
 - Repetição inválida repete o último número correto; "zero" se ainda não houver.
 - Voltar com o tronco curvado invalida a repetição que não fechou (e não também a seguinte).
 - "Joelhos o mais próximo um do outro" é subjetivo: vira orientação, não invalida.
+- "Joelhos entre os braços na volta" foi pedido do dono do app. O edital não cita, então é dica e não tira a repetição.
 - Os limites de ângulo em graus são escolha deste app; o edital não traz números.

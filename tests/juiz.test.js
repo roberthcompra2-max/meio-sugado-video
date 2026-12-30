@@ -103,6 +103,12 @@ test('de frente: pés separados, mãos por dentro, joelhos abertos', () => {
   assert.ok(codes(F(REP, { agachado: { ...f.agachado, wr: [0.05, 0.04], an: [0.25, 0.12] } }).reps[0]).includes('fora'));
   assert.ok(codes(F(REP, { agachado: { ...f.agachado, kn: [0.5, 0.75] } }).reps[0], 'dica').includes('joelhos'));
 });
+test('joelhos que não chegam entre os braços na volta: dica, sem tirar a repetição', () => {
+  const r = run([...REP, 'agachado', 'apoio', 'joelhoAtras', 'sentido', ...REP]);
+  assert.deepEqual(statuses(r), ['valida', 'valida', 'valida'], JSON.stringify(r.reps.map((x) => x.faults)));
+  assert.deepEqual(r.reps.map((x) => codes(x, 'dica')), [[], ['joelho-bracos'], []]);
+  assert.deepEqual(checklist(r)['joelho-bracos'], { state: 'duvida', n: 1, of: 3 });
+});
 test('o que o vídeo não mostrou não sai como certo', () => {
   const c = checklist(run([...REP, ...REP])); // de lado, o pé de trás fica tapado
   assert.equal(c['pes-tempo'], null);

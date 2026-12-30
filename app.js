@@ -238,7 +238,8 @@ function drawMoment(speak) {
       if (i >= 0) {
         const { status, count } = calls[i], f = mainFault(reps[i]);
         const n = count || 'zero';
-        if (status === 'valida') say(n);
+        const tip = reps[i].faults.find((x) => x.sev === 'dica');
+        if (status === 'valida') say(tip ? `${n}. ${RULES[tip.code].cue}` : n);
         else if (status === 'invalida') say(`${n}. ${f ? RULES[f.code].cue : 'Não contou'}`);
         else if (status === 'duvidosa') say(`Conferir. ${f ? RULES[f.code].cue : ''}`);
       }
@@ -303,12 +304,13 @@ function drawResult() {
   // Erros somados dos vídeos, do mais comum ao menos comum.
   const faults = {};
   clips.forEach((c) => Object.entries(c.sum.faults).forEach(([k, n]) => { if (k !== 'quadro') faults[k] = Math.max(faults[k] ?? 0, n); }));
-  const tips = clips.some((c) => c.result.reps.some((x) => x.faults.some((f) => f.code === 'joelhos')));
-  if (tips) faults.joelhos ??= 0;
-  const rows = Object.entries(faults).sort((a, b) => b[1] - a[1]);
+  const tips = {}; // melhoram a técnica, mas não tiram a repetição
+  clips.forEach((c) => c.result.reps.forEach((x) => x.faults.forEach((f) => { if (f.sev === 'dica') tips[f.code] = (tips[f.code] ?? 0) + 1; })));
+  const order = (o) => Object.entries(o).sort((a, b) => b[1] - a[1]);
+  const rows = [...order(faults), ...order(tips)];
   $('focus').replaceChildren(...(rows.length ? rows.map(([code, n]) => make('p', {},
     make('span', {}, RULES[code].bad, make('small', { textContent: RULES[code].tip })),
-    make('b', { textContent: n ? `${n}×` : 'dica' })))
+    make('b', { textContent: `${n}×${tips[code] ? ' (dica)' : ''}` })))
     : [make('span', { className: 'note', textContent: 'Nenhum erro encontrado no que este ângulo mostra.' })]));
 
   drawReps(clip); drawRules(); drawSecond();
@@ -322,7 +324,7 @@ function drawReps(clip) {
     const open = make('button', { className: 'open' },
       make('b', { textContent: status === 'valida' || status === 'invalida' ? count : '?' }),
       make('span', {}, STATUS[status], make('small', {
-        textContent: r.manual !== undefined ? 'Decisão sua' : f ? RULES[f.code].bad : status === 'incompleta' ? 'Não fechou antes do fim' : 'Sem erros no que dá para ver' })),
+        textContent: r.manual !== undefined ? 'Decisão sua' : status === 'valida' && r.faults.length ? `Dica: ${RULES[r.faults[0].code].cue.toLowerCase()}` : f ? RULES[f.code].bad : status === 'incompleta' ? 'Não fechou antes do fim' : 'Sem erros no que dá para ver' })),
       make('time', { textContent: clock(r.t0 - clip.result.start) }));
     open.onclick = () => { video.pause(); goTo(r.manual === undefined && f && !['tronco', 'bracos', 'sentido', 'pes-juntos'].includes(f.code) ? r.hold : f ? r.t1 : r.t0); if (!li.querySelector('.more')) expand(li, clip, r); };
     li.append(open);
@@ -360,8 +362,8 @@ function drawRules() {
   const rank = { falha: 2, duvida: 1, ok: 0 };
   $('rules').replaceChildren(...Object.entries(RULES).filter(([, r]) => r.views.length).map(([code, rule]) => {
     const got = lists.map((l) => l[code]).filter(Boolean).sort((a, b) => rank[b.state] - rank[a.state])[0];
-    const words = !got ? 'Não deu para ver' : got.state === 'ok' ? 'Certo' : got.state === 'falha' ? `Erro em ${got.n} de ${got.of}` : `${code === 'joelhos' ? 'Melhorar' : 'Conferir'} ${got.n} de ${got.of}`;
-    const small = got ? `Edital, ${rule.item}` : clips.some((c) => rule.views.includes(c.result.view)) ? 'O vídeo não mostrou bem esse momento' : `Precisa de um vídeo ${rule.views[0] === 'frente' ? 'de frente' : 'de lado'}`;
+    const words = !got ? 'Não deu para ver' : got.state === 'ok' ? 'Certo' : got.state === 'falha' ? `Erro em ${got.n} de ${got.of}` : `${['joelhos', 'joelho-bracos'].includes(code) ? 'Melhorar' : 'Conferir'} ${got.n} de ${got.of}`;
+    const small = got ? (rule.item ? `Edital, ${rule.item}` : 'Técnica de treino, não está no edital') : clips.some((c) => rule.views.includes(c.result.view)) ? 'O vídeo não mostrou bem esse momento' : `Precisa de um vídeo ${rule.views[0] === 'frente' ? 'de frente' : 'de lado'}`;
     return make('li', {}, make('span', {}, rule.name, make('small', { textContent: small })), make('b', { className: got?.state ?? 'nada', textContent: words }));
   }));
 }
