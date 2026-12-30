@@ -103,6 +103,16 @@ test('de frente: pés separados, mãos por dentro, joelhos abertos', () => {
   assert.ok(codes(F(REP, { agachado: { ...f.agachado, wr: [0.05, 0.04], an: [0.25, 0.12] } }).reps[0]).includes('fora'));
   assert.ok(codes(F(REP, { agachado: { ...f.agachado, kn: [0.5, 0.75] } }).reps[0], 'dica').includes('joelhos'));
 });
+test('perna quase reta vale, meio dobrada fica para conferir, dobrada não conta', () => {
+  const comJoelho = (graus) => { // dobra o joelho para baixo, com quadril e pé no lugar
+    const d = 0.847 * Math.tan(((180 - graus) / 2 / 180) * Math.PI);
+    return { head: [1.1, 1.45], sh: [0.72, 1.12], el: [0.72, 0.6], wr: [0.72, 0.06], hi: [-0.24, 0.84], kn: [-1.02 + 0.39 * d, 0.51 - 0.921 * d], an: [-1.8, 0.18] };
+  };
+  for (const [graus, sev] of [[175, null], [166, null], [155, 'duvida'], [143, 'falha'], [130, 'falha']]) for (const flip of [1, -1]) {
+    const r = run(['agachado', ['perna', 0.3], 'agachado', 'sentido'], { flip, noise: 0.002, poses: { perna: comJoelho(graus) } });
+    assert.equal(r.reps[0].faults.find((f) => f.code === 'joelho')?.sev ?? null, sev, `${graus}: ${r.reps[0].knee}`);
+  }
+});
 test('joelhos que não chegam entre os braços na volta: dica, sem tirar a repetição', () => {
   const r = run([...REP, 'agachado', 'apoio', 'joelhoAtras', 'sentido', ...REP]);
   assert.deepEqual(statuses(r), ['valida', 'valida', 'valida'], JSON.stringify(r.reps.map((x) => x.faults)));

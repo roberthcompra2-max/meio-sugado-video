@@ -339,6 +339,7 @@ function expand(li, clip, r) {
     more.append(make('div', {}, make('b', { textContent: `${rule.bad}${f.sev === 'duvida' ? ' (na dúvida)' : f.sev === 'dica' ? ' (dica)' : ''}. ` }), rule.tip,
       make('i', { textContent: rule.item ? ` Edital, ${rule.item}.` : '' })));
   }
+  if (r.knee) more.append(make('i', { textContent: `Joelho no apoio: ${r.knee}° (180° é a perna totalmente reta; o app aceita a partir de ${clip.result.view === 'diagonal' ? 152 : 160}°).` }));
   const choose = (v) => {
     r.manual = r.manual === v ? undefined : v;
     const i = clip.result.reps.indexOf(r);

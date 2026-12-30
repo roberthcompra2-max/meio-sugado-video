@@ -19,7 +19,7 @@ export const RULES = {
   apoio: { name: 'Chegar ao apoio de frente', item: '10.11.2.2, I', views: ['lado', 'diagonal', 'frente'],
     bad: 'Corpo não chegou ao apoio de frente', cue: 'Estique o corpo no apoio', tip: 'Jogue os dois pés bem para trás, até o corpo ficar reto como em uma flexão, e só então volte.' },
   joelho: { name: 'Joelhos esticados no apoio', item: '10.11.2.2, I', views: ['lado', 'diagonal'],
-    bad: 'Joelhos dobrados no apoio', cue: 'Estique as pernas', tip: 'Lance os pés mais para trás e estique bem os joelhos antes de voltar.' },
+    bad: 'Joelhos dobrados no apoio', cue: 'Estique as pernas', tip: 'Lance os pés mais para trás e estique bem os joelhos antes de voltar. Um leve desvio é normal; joelho dobrado não conta.' },
   cotovelo: { name: 'Cotovelos esticados no apoio', item: '10.11.2.2, I', views: ['lado', 'diagonal'],
     bad: 'Cotovelos dobrados no apoio', cue: 'Estique os braços', tip: 'Deixe os braços retos, com as mãos abaixo dos ombros. Não faça flexão.' },
   'quadril-baixo': { name: 'Quadril sem afundar no apoio', item: '10.11.2.2, I', views: ['lado', 'diagonal'],
@@ -164,6 +164,7 @@ function judgeOne(m, a) {
   const { ok, T, view } = m;
   const slack = view === 'diagonal' ? 8 : 0; // na diagonal a perspectiva distorce os ângulos
   const faults = [];
+  let knee = null; // maior extensão mantida do joelho no apoio, em graus
   const unseen = []; // regras que este trecho não permitiu conferir
   const add = (code, sev) => { if (!faults.some((f) => f.code === code)) faults.push({ code, sev }); };
   /** Faixas: certo, na dúvida, errado. */
@@ -195,8 +196,12 @@ function judgeOne(m, a) {
   else if (view !== 'frente') {
     const h = (f) => hold.map(f);
     // Percentil 30: precisa durar, um quadro ruim não condena.
-    const knee = pct(h((r) => r.kneeA), 0.5), elbow = pct(h((r) => r.elbowA), 0.3);
-    grade('joelho', knee < 143 - slack, knee < 152 - slack);
+    const elbow = pct(h((r) => r.elbowA), 0.3);
+    // Perna esticada mede uns 160 a 178 graus, nunca 180 cravado. Precisa chegar lá por dois quadros
+    // seguidos (um só pode ser tremida) e não ficar dobrada no resto do apoio. O tranco do pé no chão é tolerado.
+    const knees = h((r) => r.kneeA), usual = pct(knees, 0.5);
+    knee = knees.length < 2 ? knees[0] : Math.max(...knees.slice(1).map((k, i) => Math.min(k, knees[i])));
+    grade('joelho', knee < 150 - slack || usual < 140 - slack, knee < 160 - slack || usual < 148 - slack);
     grade('cotovelo', elbow < 140 - slack, elbow < 150 - slack);
     // Desvio do quadril em relação à linha ombro–tornozelo, com sinal: + caído, − alto.
     const sag = h((r) => {
@@ -276,7 +281,7 @@ function judgeOne(m, a) {
   if (hidden) { for (const f of faults) if (f.sev === 'falha') f.sev = 'duvida'; add('quadro', 'duvida'); }
   const status = faults.some((f) => f.sev === 'falha') ? 'invalida' : faults.some((f) => f.sev === 'duvida') ? 'duvidosa' : 'valida';
   return { t0: ok[start].t, t1: end.t, hold: hold.length ? hold[Math.floor(hold.length / 2)].t : ok[Math.floor((a.from + a.to) / 2)].t,
-    closed: !!a.after || !!a.unclosed, status, faults, unseen, attempt: hold.length > 0 };
+    closed: !!a.after || !!a.unclosed, status, faults, unseen, knee: knee && Math.round(knee), attempt: hold.length > 0 };
 }
 
 function filming(m, frames, meta) {
