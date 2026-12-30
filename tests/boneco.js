@@ -1,6 +1,6 @@
 // Boneco simulado, de lado e de frente, em "troncos" (T = 1). y cresce para cima; chão = 0.
 export const ASPECT = 16 / 9;
-const LADO = {
+export const LADO = {
   sentido: { head: [0.05, 3.2], sh: [0, 2.75], el: [0, 2.2], wr: [0.05, 1.65], hi: [0, 1.75], kn: [0, 0.95], an: [0, 0.12] },
   alto: { head: [0.05, 3.2], sh: [0, 2.75], el: [0.05, 3.3], wr: [0.05, 3.85], hi: [0, 1.75], kn: [0, 0.95], an: [0, 0.12] },
   agachado: { head: [1.1, 1.35], sh: [0.7, 1.05], el: [0.72, 0.55], wr: [0.72, 0.06], hi: [-0.25, 0.75], kn: [0.66, 0.72], an: [0, 0.12] },
@@ -21,7 +21,7 @@ const FRENTE = {
   apoio: { sh: [0.33, 1.1], el: [0.38, 0.6], wr: [0.42, 0.04], hi: [0.2, 0.85], kn: [0.15, 0.55], an: [0.1, 0.3], flat: true },
 };
 const KEYS = ['sh', 'el', 'wr', 'hi', 'kn', 'an'];
-const mix = (a, b, t) => Object.fromEntries(Object.keys(a).map((k) => (k === 'flat' ? [k, a[k]] : [k, a[k].map((v, i) => v + ((b[k] ?? a[k])[i] - v) * t)])));
+const mix = (a, b, t) => Object.fromEntries(Object.keys(a).map((k) => (!Array.isArray(a[k]) ? [k, a[k]] : [k, a[k].map((v, i) => v + ((b[k] ?? a[k])[i] - v) * t)])));
 
 let seed = 7;
 const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647 - 0.5; };
@@ -40,6 +40,11 @@ export function frame(pose, t, { T = 0.22, flip = 1, noise = 0.004, front = fals
     w[11 + d] = [0, 0, 0]; w[23 + d] = [0, 0, 0.5];
     if (pose.flat) { w[25 + d] = [0, 0.05, 0.9]; w[27 + d] = [0, 0.1, 1.3]; } else { w[25 + d] = [0, 0, 0.1]; w[27 + d] = [0, 0.4, 0.3]; }
   }
+  // Rosto: olhar 20 graus abaixo do horizonte é o normal de quem olha para a frente.
+  const down = ((pose.down ?? 20) * Math.PI) / 180, turn = ((pose.turn ?? 0) * Math.PI) / 180;
+  w[11][0] = 0.15; w[12][0] = -0.15;
+  w[7] = [0.07, -0.6, 0]; w[8] = [-0.07, -0.6, 0];
+  w[0] = [0.1 * Math.cos(down) * Math.sin(turn), -0.6 + 0.1 * Math.sin(down), -0.1 * Math.cos(down) * Math.cos(turn)];
   return { t, light: 120, p, w };
 }
 

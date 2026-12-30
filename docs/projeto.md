@@ -15,4 +15,5 @@
 - "Joelhos o mais próximo um do outro" é subjetivo: vira orientação, não invalida.
 - "Joelhos entre os braços na volta" foi pedido do dono do app. O edital não cita, então é dica e não tira a repetição.
 - Joelho no apoio: 160° ou mais vale; de 150° a 160° fica para conferir; menos de 150° não conta (na diagonal, 8° a menos). Calibrado com pernas esticadas em vídeos reais, que medem de 160° a 178°.
+- Sentido ao fechar, tudo mantido por dois quadros: tronco até 12° vale, acima de 20° não conta; mãos junto às coxas; rosto para a frente. Olhando para a frente, o rosto mede de 10° a 28° nos vídeos reais; acima de 36° fica para conferir e acima de 50° não conta (limite ainda não testado com vídeo real de cabeça baixa).
 - Os limites de ângulo em graus são escolha deste app; o edital não traz números.

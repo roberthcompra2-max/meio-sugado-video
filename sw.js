@@ -1,5 +1,5 @@
 // Faz o app abrir sem internet. Ao publicar mudanças, aumente VERSION.
-const VERSION = 'msv-app-3';
+const VERSION = 'msv-app-4';
 const VENDOR = 'msv-vendor-1';
 const SHELL = ['./', 'app.js', 'juiz.js', 'leitor.js', 'pose.js', 'store.js', 'style.css', 'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-180.png',

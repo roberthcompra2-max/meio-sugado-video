@@ -11,9 +11,13 @@ export const RULES = {
   sentido: { name: 'Voltar à posição de sentido entre as repetições', item: '10.11.2.3, a', views: ['lado', 'diagonal', 'frente'],
     bad: 'Não voltou à posição de sentido', cue: 'Fique em pé antes da próxima', tip: 'Levante por completo antes de começar a próxima. Cada execução começa e termina em sentido.' },
   tronco: { name: 'Tronco na vertical ao fechar', item: '10.11.2.3, b', views: ['lado', 'diagonal'],
-    bad: 'Tronco curvado ao voltar ao sentido', cue: 'Tronco curvado', tip: 'Suba até o tronco ficar reto, na vertical, antes de descer de novo.' },
-  bracos: { name: 'Braços ao lado do corpo no sentido', item: '10.11.2.1', views: ['lado', 'diagonal', 'frente'],
-    bad: 'Braços fora da lateral do corpo no sentido', cue: 'Braços ao lado do corpo', tip: 'Ao ficar em pé, leve as mãos à lateral das coxas. Não termine com os braços para cima.' },
+    bad: 'Tronco inclinado ao voltar ao sentido', cue: 'Tronco reto', tip: 'Suba até o tronco ficar reto, na vertical, antes de descer de novo.' },
+  'cabeca-baixa': { name: 'Olhar para frente no sentido, sem baixar a cabeça', item: '10.11.2.1', views: ['lado', 'diagonal', 'frente'],
+    bad: 'Olhando para o chão no sentido', cue: 'Olhe para frente', tip: 'Ao ficar em pé, levante a cabeça e olhe para a frente. Só olhe para o chão quando for descer.' },
+  'cabeca-virada': { name: 'Rosto virado para a frente no sentido', item: '10.11.2.1', views: ['lado', 'diagonal', 'frente'],
+    bad: 'Rosto virado para o lado no sentido', cue: 'Não vire o rosto', tip: 'Mantenha o rosto na mesma direção do corpo, sem olhar para os lados ou para a câmera.' },
+  bracos: { name: 'Mãos ao lado das coxas no sentido', item: '10.11.2.1', views: ['lado', 'diagonal', 'frente'],
+    bad: 'Mãos fora da lateral das coxas no sentido', cue: 'Mãos na coxa', tip: 'Ao ficar em pé, estenda os braços e encoste as palmas na lateral das coxas, antes de descer de novo.' },
   maos: { name: 'Mãos no chão antes de lançar as pernas', item: '10.11.2.4, a', views: ['lado', 'diagonal'],
     bad: 'Pernas lançadas antes de apoiar as mãos', cue: 'Mãos no chão primeiro', tip: 'Agache e apoie as duas mãos no chão. Só depois jogue os pés para trás.' },
   apoio: { name: 'Chegar ao apoio de frente', item: '10.11.2.2, I', views: ['lado', 'diagonal', 'frente'],
@@ -57,6 +61,18 @@ function angle(a, b, c) {
   return u && v ? (Math.acos(Math.min(1, Math.max(-1, dot / Math.sqrt(u * v)))) * 180) / Math.PI : 0;
 }
 const mean = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+/** Menor valor mantido por dois quadros seguidos: um quadro só pode ser tremida. */
+const kept = (a) => (a.length < 2 ? a[0] : Math.min(...a.slice(1).map((v, i) => Math.max(v, a[i]))));
+const deg = 180 / Math.PI;
+/** Para onde o rosto aponta, em relação ao chão e aos ombros. Em pé, olhando para a frente: down de 10 a 28, turn até 25. */
+function face(w, seen) {
+  if (!w || !seen) return null;
+  const nose = w[0].map((v, k) => v - (w[7][k] + w[8][k]) / 2), sh = w[11].map((v, k) => v - w[12][k]);
+  const flat = Math.hypot(nose[0], nose[2]), axis = Math.hypot(sh[0], sh[2]);
+  if (!(Math.hypot(flat, nose[1]) > 0.02) || !(axis > 0.05)) return null;
+  const side = (nose[0] * sh[0] + nose[2] * sh[2]) / ((flat * axis) || 1);
+  return { down: Math.atan2(nose[1], flat) * deg, turn: Math.abs(Math.asin(Math.min(1, Math.max(-1, side))) * deg) };
+}
 const len = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 
 /** Medidas de cada quadro, na escala da pessoa (T = tamanho do tronco em pé). */
@@ -86,6 +102,7 @@ function measure(frames, aspect) {
       // Em profundidade, para ver o corpo esticado mesmo de frente.
       flat3d: w ? Math.max(angle(w(23), w(25), w(27)), angle(w(24), w(26), w(28))) > 140
         && Math.max(angle(w(11), w(23), w(25)), angle(w(12), w(24), w(26))) > 130 : false,
+      hiL: pt(f, 23), hiR: pt(f, 24), face: face(f.w, f.p[0][2] > 0.5),
       framed: parts.every((i) => f.p[i][0] > 0.005 && f.p[i][0] < 0.995 && f.p[i][1] > 0.002 && f.p[i][1] < 0.998),
       clear: Object.values(S).reduce((x, i) => x + f.p[i][2], 0) / 6,
     };
@@ -164,6 +181,7 @@ function judgeOne(m, a) {
   const { ok, T, view } = m;
   const slack = view === 'diagonal' ? 8 : 0; // na diagonal a perspectiva distorce os ângulos
   const faults = [];
+  let lean = null; // menor inclinação mantida do tronco ao fechar, em graus
   let knee = null; // maior extensão mantida do joelho no apoio, em graus
   const unseen = []; // regras que este trecho não permitiu conferir
   const add = (code, sev) => { if (!faults.some((f) => f.code === code)) faults.push({ code, sev }); };
@@ -267,21 +285,40 @@ function judgeOne(m, a) {
     }
   }
 
-  if (a.unclosed) unseen.push('tronco', 'bracos');
+  const inPe = ['tronco', 'bracos', 'cabeca-baixa', 'cabeca-virada'];
+  if (a.unclosed) unseen.push(...inPe);
   if (a.unclosed) add('sentido', 'falha');
   else if (rest.length) {
     if (view !== 'frente') {
-      const lean = pct(rest.map((r) => r.lean), rest.length > 4 ? 0.15 : 0);
-      grade('tronco', lean > 22, lean > 15);
+      lean = kept(rest.map((r) => r.lean));
+      grade('tronco', lean > 20, lean > 12);
+      const legs = -kept(rest.map((r) => -Math.min(r.kneeA, r.hipA))); // pernas e quadril estendidos
+      if (lean <= 20) grade('sentido', legs < 142 - slack, legs < 152 - slack);
     }
-    if (!rest.some((r) => r.wr[1] > r.hip[1] - 0.5 * T)) add('bracos', 'falha');
+    // Mãos e cabeça só valem com a pessoa já em pé: durante a subida ainda estão a caminho.
+    const stand = rest.filter((r) => r.up > 0.9 && r.lean <= 20);
+    if (!stand.length) unseen.push('bracos', 'cabeca-baixa', 'cabeca-virada');
+    else {
+      // Distância da mão até a lateral da coxa: até 1 está no lugar.
+      const off = (w, h) => Math.max(Math.abs(w[0] - h[0]) / 0.4, (h[1] - w[1]) / 0.3) / T;
+      const hands = kept(stand.map((r) => (view === 'frente' ? Math.max(off(r.wrL, r.hiL), off(r.wrR, r.hiR)) : off(r.wr, r.hip))));
+      grade('bracos', hands > 1.6, hands > (view === 'diagonal' ? 1.2 : 1));
+      const faces = stand.map((r) => r.face).filter(Boolean);
+      if (!faces.length) unseen.push('cabeca-baixa', 'cabeca-virada');
+      else {
+        const down = kept(faces.map((f) => f.down)), turn = kept(faces.map((f) => f.turn));
+        // De frente, a altura do olhar é menos confiável: no máximo fica para conferir.
+        grade('cabeca-baixa', down > 50 && view !== 'frente', down > 36);
+        if (down <= 50) grade('cabeca-virada', turn > 60, turn > 42);
+      }
+    }
   }
 
   // Sem enxergar direito, não dá para condenar a execução.
   if (hidden) { for (const f of faults) if (f.sev === 'falha') f.sev = 'duvida'; add('quadro', 'duvida'); }
   const status = faults.some((f) => f.sev === 'falha') ? 'invalida' : faults.some((f) => f.sev === 'duvida') ? 'duvidosa' : 'valida';
   return { t0: ok[start].t, t1: end.t, hold: hold.length ? hold[Math.floor(hold.length / 2)].t : ok[Math.floor((a.from + a.to) / 2)].t,
-    closed: !!a.after || !!a.unclosed, status, faults, unseen, knee: knee && Math.round(knee), attempt: hold.length > 0 };
+    closed: !!a.after || !!a.unclosed, status, faults, unseen, knee: knee && Math.round(knee), lean: lean === null || lean === undefined ? null : Math.round(lean), attempt: hold.length > 0 };
 }
 
 function filming(m, frames, meta) {

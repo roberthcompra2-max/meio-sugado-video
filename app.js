@@ -326,7 +326,7 @@ function drawReps(clip) {
       make('span', {}, STATUS[status], make('small', {
         textContent: r.manual !== undefined ? 'Decisão sua' : status === 'valida' && r.faults.length ? `Dica: ${RULES[r.faults[0].code].cue.toLowerCase()}` : f ? RULES[f.code].bad : status === 'incompleta' ? 'Não fechou antes do fim' : 'Sem erros no que dá para ver' })),
       make('time', { textContent: clock(r.t0 - clip.result.start) }));
-    open.onclick = () => { video.pause(); goTo(r.manual === undefined && f && !['tronco', 'bracos', 'sentido', 'pes-juntos'].includes(f.code) ? r.hold : f ? r.t1 : r.t0); if (!li.querySelector('.more')) expand(li, clip, r); };
+    open.onclick = () => { video.pause(); goTo(r.manual === undefined && f && !['tronco', 'bracos', 'sentido', 'pes-juntos', 'cabeca-baixa', 'cabeca-virada'].includes(f.code) ? r.hold : f ? r.t1 : r.t0); if (!li.querySelector('.more')) expand(li, clip, r); };
     li.append(open);
     return li;
   }));
@@ -340,6 +340,7 @@ function expand(li, clip, r) {
       make('i', { textContent: rule.item ? ` Edital, ${rule.item}.` : '' })));
   }
   if (r.knee) more.append(make('i', { textContent: `Joelho no apoio: ${r.knee}° (180° é a perna totalmente reta; o app aceita a partir de ${clip.result.view === 'diagonal' ? 152 : 160}°).` }));
+  if (r.lean !== null && r.status !== 'incompleta') more.append(make('i', { textContent: `Tronco ao fechar: ${r.lean}° de inclinação (0° é reto; o app aceita até 12°).` }));
   const choose = (v) => {
     r.manual = r.manual === v ? undefined : v;
     const i = clip.result.reps.indexOf(r);

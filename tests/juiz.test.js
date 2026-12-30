@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { judge, tally, checklist, RULES } from '../juiz.js';
-import { perform, REP, META, front } from './boneco.js';
+import { perform, REP, META, front, LADO } from './boneco.js';
 
 const run = (steps, o, meta) => judge(perform([['sentido', 1], ...steps], o), { ...META, ...meta });
 const statuses = (r) => r.reps.map((x) => x.status);
@@ -102,6 +102,23 @@ test('de frente: pés separados, mãos por dentro, joelhos abertos', () => {
   assert.ok(codes(F(REP, { sentido: { ...f.sentido, an: [0.4, 0.12] } }).reps[0]).includes('pes-juntos'));
   assert.ok(codes(F(REP, { agachado: { ...f.agachado, wr: [0.05, 0.04], an: [0.25, 0.12] } }).reps[0]).includes('fora'));
   assert.ok(codes(F(REP, { agachado: { ...f.agachado, kn: [0.5, 0.75] } }).reps[0], 'dica').includes('joelhos'));
+});
+test('sentido: tronco reto, mãos na coxa e olhar para a frente', () => {
+  const s = LADO.sentido;
+  const inclinado = (g) => { // gira o tronco para a frente em volta do quadril
+    const a = (g * Math.PI) / 180, giro = ([x, y]) => [x * Math.cos(a) + (y - 1.75) * Math.sin(a), 1.75 + (y - 1.75) * Math.cos(a) - x * Math.sin(a)];
+    return { ...s, head: giro(s.head), sh: giro(s.sh), el: [giro(s.sh)[0], 2.15], wr: [giro(s.sh)[0] * 0.6, 1.62] };
+  };
+  for (const [pose, code, sev] of [
+    [s, null, null], [inclinado(6), null, null], [inclinado(16), 'tronco', 'duvida'], [inclinado(28), 'tronco', 'falha'],
+    [{ ...s, el: [0.1, 2.3], wr: [0.45, 1.75] }, 'bracos', 'duvida'], [{ ...s, el: [0.3, 2.3], wr: [0.75, 2.4] }, 'bracos', 'falha'],
+    [{ ...s, down: 28 }, null, null], [{ ...s, down: 43 }, 'cabeca-baixa', 'duvida'], [{ ...s, down: 60 }, 'cabeca-baixa', 'falha'],
+    [{ ...s, turn: 25 }, null, null], [{ ...s, turn: 50 }, 'cabeca-virada', 'duvida'], [{ ...s, turn: 80 }, 'cabeca-virada', 'falha'],
+  ]) {
+    const r = run([...REP, 'agachado', 'apoio', 'agachado', ['fim', 0.3], ...REP], { poses: { fim: pose }, noise: 0.002 });
+    assert.deepEqual(r.reps[1].faults, code ? [{ code, sev }] : [], JSON.stringify([pose, r.reps[1]]));
+    assert.equal(r.reps[0].status, 'valida');
+  }
 });
 test('perna quase reta vale, meio dobrada fica para conferir, dobrada não conta', () => {
   const comJoelho = (graus) => { // dobra o joelho para baixo, com quadril e pé no lugar
